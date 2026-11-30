@@ -23,6 +23,10 @@ class User extends Authenticatable
 
     public const ROLE_STUDENT = 'mahasiswa';
 
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
     protected static function booted(): void
     {
         // Catat kapan kata sandi dibuat/diubah (siapa pun yang mengubahnya) agar admin bisa memantau.

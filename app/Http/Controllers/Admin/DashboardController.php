@@ -25,7 +25,12 @@ class DashboardController extends Controller
                 'classes' => CourseClass::count(),
             ],
             'pendingEnrollments' => Enrollment::where('status', 'Pending')->count(),
-            'latestStudents' => Student::with(['user', 'studyProgram'])->latest()->take(5)->get(),
+            'unassignedAdvisors' => Student::whereNull('academic_advisor_id')->count(),
+            'gradedEnrollments' => Enrollment::where('status', 'Approved')
+                ->whereHas('grade', fn ($g) => $g->whereNotNull('final_grade'))
+                ->count(),
+            'approvedEnrollments' => Enrollment::where('status', 'Approved')->count(),
+            'latestStudents' => Student::with(['user', 'studyProgram', 'academicAdvisor.user'])->latest()->take(5)->get(),
             'today' => $today,
             'todaySchedules' => Schedule::with(['courseClass.course', 'courseClass.lecturer.user', 'room'])
                 ->where('day', $today)

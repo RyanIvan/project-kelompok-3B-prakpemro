@@ -46,14 +46,20 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('courses', Admin\CourseController::class)->except('show');
         Route::resource('rooms', Admin\RoomController::class)->except('show');
 
+        // Pengaturan Dosen Pembimbing Akademik (PA)
+        Route::get('advisors', [Admin\AcademicAdvisorController::class, 'index'])->name('advisors.index');
+        Route::patch('advisors/students/{student}', [Admin\AcademicAdvisorController::class, 'updateStudent'])->name('advisors.update-student');
+        Route::post('advisors/bulk-assign', [Admin\AcademicAdvisorController::class, 'bulkAssign'])->name('advisors.bulk');
+
         // Kelas & jadwal
         Route::resource('classes', Admin\ClassController::class)
             ->parameters(['classes' => 'courseClass'])
             ->except('show');
         Route::resource('schedules', Admin\ScheduleController::class)->except('show');
 
-        // Monitoring KRS (read-only)
+        // Monitoring KRS & Nilai (read-only)
         Route::get('enrollments', [Admin\EnrollmentController::class, 'index'])->name('enrollments.index');
+        Route::get('grades', [Admin\GradeController::class, 'index'])->name('grades.index');
 
         // Pemantauan akun & kata sandi pengguna
         Route::get('accounts', [Admin\UserAccountController::class, 'index'])->name('accounts.index');

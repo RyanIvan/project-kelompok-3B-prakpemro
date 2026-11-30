@@ -23,7 +23,7 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
         <table class="w-full text-sm">
             <thead class="bg-gray-50 text-left text-xs text-gray-500 uppercase">
-                <tr><th class="px-4 py-3">NIM</th><th>Nama</th><th>Email</th><th>Program Studi</th><th>Batch</th><th>Status</th><th class="px-4 text-right">Aksi</th></tr>
+                <tr><th class="px-4 py-3">NIM</th><th>Nama</th><th>Email</th><th>Program Studi</th><th>Batch</th><th>Dosen PA</th><th>Status</th><th class="px-4 text-right">Aksi</th></tr>
             </thead>
             <tbody>
                 @forelse ($students as $student)
@@ -33,6 +33,7 @@
                         <td class="text-gray-500">{{ $student->user->email }}</td>
                         <td>{{ $student->studyProgram?->full_name ?? $student->study_program }}</td>
                         <td>{{ $student->batch }}</td>
+                        <td class="text-xs text-gray-600">{{ $student->academicAdvisor?->user?->name ?? '—' }}</td>
                         <td>
                             <form method="POST" action="{{ route('admin.students.toggle-status', $student) }}">
                                 @csrf
@@ -49,7 +50,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="px-4 py-8 text-center text-gray-400">Tidak ada data mahasiswa.</td></tr>
+                    <tr><td colspan="8" class="px-4 py-8 text-center text-gray-400">Tidak ada data mahasiswa.</td></tr>
                 @endforelse
             </tbody>
         </table>

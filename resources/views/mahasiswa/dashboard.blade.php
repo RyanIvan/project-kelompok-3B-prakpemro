@@ -62,6 +62,7 @@
                     ['Email', auth()->user()->email],
                     ['Angkatan', $student->batch ?? '-'],
                     ['Program Studi', $student->study_program ?? '-'],
+                    ['Dosen PA', $student->advisor_name ?? 'Belum ditentukan'],
                 ] as [$k, $v])
                     <div class="py-2 flex justify-between gap-4"><dt class="text-gray-500">{{ $k }}</dt><dd class="font-medium text-right">{{ $v }}</dd></div>
                 @endforeach

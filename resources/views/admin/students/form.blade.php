@@ -12,9 +12,11 @@
         <x-admin.input name="batch" type="number" label="Batch (Angkatan)" :value="$item?->batch ?? now()->year" required />
         <x-admin.select name="study_program_id" label="Program Studi" :options="$programs->pluck('full_name', 'id')"
                         :value="$item?->study_program_id" placeholder="— Pilih program studi —" required />
+        <x-admin.select name="academic_advisor_id" label="Dosen Pembimbing Akademik (PA)" :options="$lecturers"
+                        :value="$item?->academic_advisor_id" placeholder="— Belum ditentukan —" />
         <x-admin.select name="status" label="Status Mahasiswa" :options="['Aktif' => 'Aktif', 'Non-Aktif' => 'Non-Aktif']"
                         :value="$item?->status ?? 'Aktif'" required />
-        <div class="md:col-span-2">
+        <div>
             <x-admin.input name="password" type="password" label="Kata Sandi"
                            :hint="$item ? 'Kosongkan jika tidak ingin mengubah kata sandi.' : 'Kosongkan untuk memakai NIM sebagai kata sandi awal.'" />
         </div>

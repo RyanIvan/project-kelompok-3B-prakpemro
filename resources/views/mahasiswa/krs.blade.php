@@ -3,6 +3,10 @@
 
 @section('content')
     <x-admin.page-header title="KRS Saya" subtitle="Daftar mata kuliah yang diajukan beserta status persetujuan dosen.">
+        <a href="{{ route('mahasiswa.krs.cetak') }}" target="_blank"
+           class="inline-flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition">
+            <i class="fa-solid fa-print text-xs"></i> Cetak KRS
+        </a>
         <x-admin.btn-add :href="route('mahasiswa.katalog')" label="Ambil Mata Kuliah" />
     </x-admin.page-header>
 

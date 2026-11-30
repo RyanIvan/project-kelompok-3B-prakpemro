@@ -12,7 +12,7 @@ class Student extends Model
 
     public const STATUS_INACTIVE = 'Non-Aktif';
 
-    protected $fillable = ['user_id', 'nim', 'batch', 'study_program', 'study_program_id', 'status'];
+    protected $fillable = ['user_id', 'nim', 'batch', 'study_program', 'study_program_id', 'academic_advisor_id', 'status'];
 
     public function user(): BelongsTo
     {
@@ -22,6 +22,11 @@ class Student extends Model
     public function studyProgram(): BelongsTo
     {
         return $this->belongsTo(StudyProgram::class);
+    }
+
+    public function academicAdvisor(): BelongsTo
+    {
+        return $this->belongsTo(Lecturer::class, 'academic_advisor_id');
     }
 
     public function enrollments(): HasMany

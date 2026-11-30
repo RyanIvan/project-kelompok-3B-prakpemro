@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Lecturer;
 use App\Models\Student;
 use App\Models\StudyProgram;
 use App\Models\User;
@@ -15,7 +16,7 @@ class StudentController extends Controller
 {
     public function index(Request $request)
     {
-        $students = Student::with(['user', 'studyProgram'])
+        $students = Student::with(['user', 'studyProgram', 'academicAdvisor.user'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = '%'.$request->string('q').'%';
                 $query->where(function ($q) use ($keyword) {
@@ -37,7 +38,11 @@ class StudentController extends Controller
 
     public function create()
     {
-        return view('admin.students.form', ['item' => null, 'programs' => StudyProgram::orderBy('name')->get()]);
+        return view('admin.students.form', [
+            'item' => null,
+            'programs' => StudyProgram::orderBy('name')->get(),
+            'lecturers' => $this->lecturerOptions(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -58,6 +63,7 @@ class StudentController extends Controller
                 'batch' => $data['batch'],
                 'study_program_id' => $program->id,
                 'study_program' => $program->full_name,
+                'academic_advisor_id' => ($data['academic_advisor_id'] ?? null) ?: null,
                 'status' => $data['status'],
             ]);
         });
@@ -70,6 +76,7 @@ class StudentController extends Controller
         return view('admin.students.form', [
             'item' => $student->load('user'),
             'programs' => StudyProgram::orderBy('name')->get(),
+            'lecturers' => $this->lecturerOptions(),
         ]);
     }
 
@@ -90,6 +97,7 @@ class StudentController extends Controller
                 'batch' => $data['batch'],
                 'study_program_id' => $program->id,
                 'study_program' => $program->full_name,
+                'academic_advisor_id' => ($data['academic_advisor_id'] ?? null) ?: null,
                 'status' => $data['status'],
             ]);
         });
@@ -124,7 +132,16 @@ class StudentController extends Controller
             'nim' => ['required', 'string', 'max:30', Rule::unique('students', 'nim')->ignore($student)],
             'batch' => ['required', 'integer', 'min:2000', 'max:2100'],
             'study_program_id' => ['required', 'exists:study_programs,id'],
+            'academic_advisor_id' => ['nullable', 'integer', 'exists:lecturers,id'],
             'status' => ['required', Rule::in([Student::STATUS_ACTIVE, Student::STATUS_INACTIVE])],
         ]);
+    }
+
+    private function lecturerOptions()
+    {
+        return Lecturer::with('user')
+            ->get()
+            ->sortBy(fn ($l) => $l->user?->name ?? '')
+            ->mapWithKeys(fn ($l) => [$l->id => ($l->user?->name ?? '-').' ('.$l->nip.')']);
     }
 }

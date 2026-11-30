@@ -29,9 +29,10 @@
     <!-- Aksi cepat -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-6">
         <h3 class="font-bold text-gray-900 mb-3"><i class="fa-solid fa-bolt text-yellow-500 mr-1"></i> Aksi Cepat</h3>
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm font-semibold">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm font-semibold">
             <a href="{{ route('admin.students.create') }}" class="rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-900 p-4">+ Tambah Mahasiswa</a>
             <a href="{{ route('admin.lecturers.create') }}" class="rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 p-4">+ Tambah Dosen</a>
+            <a href="{{ route('admin.advisors.index') }}" class="rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 p-4">+ Atur Dosen PA</a>
             <a href="{{ route('admin.classes.create') }}" class="rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-900 p-4">+ Buat Kelas</a>
             <a href="{{ route('admin.schedules.create') }}" class="rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-900 p-4">+ Atur Jadwal</a>
         </div>
@@ -86,6 +87,18 @@
             <a href="{{ route('admin.enrollments.index', ['status' => 'Pending']) }}" class="block bg-amber-50 border border-amber-200 rounded-xl p-5 hover:shadow-md transition">
                 <p class="text-xs text-amber-700 uppercase font-semibold">KRS Menunggu Validasi Dosen</p>
                 <p class="text-3xl font-bold text-amber-800">{{ $pendingEnrollments }}</p>
+            </a>
+
+            <a href="{{ route('admin.advisors.index', ['advisor_id' => 'unassigned']) }}" class="block bg-indigo-50 border border-indigo-200 rounded-xl p-5 hover:shadow-md transition">
+                <p class="text-xs text-indigo-700 uppercase font-semibold">Mahasiswa Belum Punya Dosen PA</p>
+                <p class="text-3xl font-bold text-indigo-900">{{ $unassignedAdvisors }}</p>
+                <p class="text-xs text-indigo-700 mt-1">Klik untuk atur Pembimbing Akademik &rarr;</p>
+            </a>
+
+            <a href="{{ route('admin.grades.index') }}" class="block bg-emerald-50 border border-emerald-200 rounded-xl p-5 hover:shadow-md transition">
+                <p class="text-xs text-emerald-700 uppercase font-semibold">Monitoring Nilai (Read-Only)</p>
+                <p class="text-2xl font-bold text-emerald-900">{{ $gradedEnrollments }} / {{ $approvedEnrollments }} Dinilai</p>
+                <p class="text-xs text-emerald-700 mt-1">Pantau progres nilai mahasiswa &rarr;</p>
             </a>
         </div>
     </div>

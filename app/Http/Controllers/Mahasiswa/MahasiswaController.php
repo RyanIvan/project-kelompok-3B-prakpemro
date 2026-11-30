@@ -31,8 +31,22 @@ class MahasiswaController extends Controller
             'Halaman ini hanya untuk mahasiswa.'
         );
 
-        $student = DB::table('students')
-            ->where('user_id', Auth::id())
+        $student = DB::table('students as s')
+            ->leftJoin('lecturers as pa', 'pa.id', '=', 's.academic_advisor_id')
+            ->leftJoin('users as pa_user', 'pa_user.id', '=', 'pa.user_id')
+            ->leftJoin('study_programs as sp', 'sp.id', '=', 's.study_program_id')
+            ->leftJoin('departments as dept', 'dept.id', '=', 'sp.department_id')
+            ->leftJoin('faculties as fac', 'fac.id', '=', 'dept.faculty_id')
+            ->where('s.user_id', Auth::id())
+            ->select(
+                's.*',
+                'pa_user.name as advisor_name',
+                'pa.nip as advisor_nip',
+                'sp.name as program_name',
+                'sp.degree as program_degree',
+                'dept.name as department_name',
+                'fac.name as faculty_name'
+            )
             ->first();
 
         abort_unless(
@@ -58,6 +72,7 @@ class MahasiswaController extends Controller
                 'e.status',
                 'e.created_at as enrolled_at',
                 'c.id as class_id',
+                'c.name as class_name',
                 'c.academic_year',
                 'c.capacity',
                 'co.id as course_id',
@@ -235,6 +250,39 @@ class MahasiswaController extends Controller
         return view('mahasiswa.krs', compact('student', 'enrollments'));
     }
 
+    // 4b. CETAK KRS MAHASISWA
+    public function cetakKrs(Request $request): View
+    {
+        $student = $this->student();
+        $selectedYear = $request->query('tahun');
+
+        $allEnrollments = $this->myEnrollments($student->id)
+            ->orderByDesc('c.academic_year')
+            ->orderBy('co.semester')
+            ->orderBy('co.code')
+            ->get();
+
+        $academicYears = $allEnrollments->pluck('academic_year')->filter()->unique()->values();
+
+        $enrollments = $selectedYear
+            ? $allEnrollments->where('academic_year', $selectedYear)->values()
+            : $allEnrollments;
+
+        $approved = $enrollments->filter(
+            fn ($item) => in_array(strtolower((string) $item->status), self::APPROVED_STATUSES, true)
+        );
+
+        return view('mahasiswa.krs-print', [
+            'student' => $student,
+            'enrollments' => $enrollments,
+            'academicYears' => $academicYears,
+            'selectedYear' => $selectedYear,
+            'totalSksSubmitted' => $enrollments->sum('sks'),
+            'totalSksApproved' => $approved->sum('sks'),
+            'printedAt' => now(),
+        ]);
+    }
+
     // 5. JADWAL KULIAH
     public function jadwal(): View
     {
@@ -268,18 +316,65 @@ class MahasiswaController extends Controller
     public function nilai(): View
     {
         $student = $this->student();
+        $summary = $this->gradeSummary($student->id);
+
+        return view('mahasiswa.nilai', [
+            'student' => $student,
+            'grades' => $summary['grades'],
+            'ipk' => $summary['ipk'],
+            'totalSks' => $summary['totalSks'],
+        ]);
+    }
+
+    // 6b. CETAK NILAI / KHS MAHASISWA
+    public function cetakNilai(Request $request): View
+    {
+        $student = $this->student();
+        $selectedYear = $request->query('tahun');
+        $allSummary = $this->gradeSummary($student->id);
+        $academicYears = $allSummary['grades']->pluck('academic_year')->filter()->unique()->values();
+
+        $summary = $selectedYear
+            ? $this->gradeSummary($student->id, $selectedYear)
+            : $allSummary;
+
+        return view('mahasiswa.nilai-print', [
+            'student' => $student,
+            'grades' => $summary['grades'],
+            'ipk' => $summary['ipk'],
+            'totalSks' => $summary['totalSks'],
+            'totalCourseSks' => $summary['totalCourseSks'],
+            'totalMutu' => $summary['totalMutu'],
+            'academicYears' => $academicYears,
+            'selectedYear' => $selectedYear,
+            'printedAt' => now(),
+        ]);
+    }
+
+    /**
+     * Ambil daftar nilai dan hitung IPK/total SKS mahasiswa (opsional filter tahun akademik).
+     */
+    private function gradeSummary(int $studentId, ?string $academicYear = null): array
+    {
+        $points = ['A' => 4.0, 'A-' => 3.75, 'B+' => 3.5, 'B' => 3.0, 'C+' => 2.5, 'C' => 2.0, 'D' => 1.0, 'E' => 0.0];
 
         $grades = DB::table('enrollments as e')
             ->join('classes as c', 'c.id', '=', 'e.class_id')
             ->join('courses as co', 'co.id', '=', 'c.course_id')
+            ->leftJoin('lecturers as l', 'l.id', '=', 'c.lecturer_id')
+            ->leftJoin('users as u', 'u.id', '=', 'l.user_id')
             ->leftJoin('grades as g', 'g.enrollment_id', '=', 'e.id')
-            ->where('e.student_id', $student->id)
+            ->where('e.student_id', $studentId)
             ->where('e.status', 'Approved')
+            ->when($academicYear, fn ($q) => $q->where('c.academic_year', $academicYear))
             ->select(
                 'co.code as course_code',
                 'co.name as course_name',
+                'co.semester',
+                'c.name as class_name',
                 'c.academic_year',
                 'co.sks',
+                'u.name as lecturer_name',
                 'g.assignment_score',
                 'g.mid_score',
                 'g.final_score',
@@ -287,18 +382,31 @@ class MahasiswaController extends Controller
                 'g.grade_letter'
             )
             ->orderByDesc('c.academic_year')
+            ->orderBy('co.semester')
             ->orderBy('co.name')
-            ->get();
+            ->get()
+            ->map(function ($row) use ($points) {
+                $bobot = $row->grade_letter !== null && isset($points[$row->grade_letter])
+                    ? $points[$row->grade_letter]
+                    : null;
+                $row->grade_point = $bobot;
+                $row->quality_points = $bobot !== null ? round($bobot * $row->sks, 2) : null;
 
-        // IPK sederhana dari mata kuliah yang sudah bernilai huruf.
-        $points = ['A' => 4.0, 'A-' => 3.75, 'B+' => 3.5, 'B' => 3.0, 'C+' => 2.5, 'C' => 2.0, 'D' => 1.0, 'E' => 0.0];
-        $graded = $grades->filter(fn ($g) => $g->grade_letter !== null && isset($points[$g->grade_letter]));
+                return $row;
+            });
+
+        $graded = $grades->filter(fn ($g) => $g->grade_point !== null);
         $totalSks = $graded->sum('sks');
-        $ipk = $totalSks > 0
-            ? round($graded->sum(fn ($g) => $points[$g->grade_letter] * $g->sks) / $totalSks, 2)
-            : null;
+        $totalMutu = round($graded->sum('quality_points'), 2);
+        $ipk = $totalSks > 0 ? round($totalMutu / $totalSks, 2) : null;
 
-        return view('mahasiswa.nilai', compact('student', 'grades', 'ipk', 'totalSks'));
+        return [
+            'grades' => $grades,
+            'totalSks' => $totalSks,
+            'totalCourseSks' => $grades->sum('sks'),
+            'totalMutu' => $totalMutu,
+            'ipk' => $ipk,
+        ];
     }
 
     // 7. PRESENSI MAHASISWA - filter rekap berdasarkan mata kuliah
