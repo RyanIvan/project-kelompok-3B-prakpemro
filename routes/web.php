@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Dosen;
+use App\Http\Controllers\Dosen\AttendanceController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman Utama Publik (Sebelum Login)
@@ -71,6 +72,11 @@ Route::middleware(['auth', 'role:dosen'])
 
         // Jadwal Mengajar
         Route::get('schedules', [Dosen\ScheduleController::class, 'index'])->name('schedules.index');
+
+        // Presensi Perkuliahan
+        Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::get('attendance/{courseClass}', [AttendanceController::class, 'show'])->name('attendance.show');
+        Route::post('attendance/{courseClass}', [AttendanceController::class, 'store'])->name('attendance.store');
 
         // Kelas yang Diampu & Validasi KRS
         Route::get('classes', [Dosen\CourseClassController::class, 'index'])->name('classes.index');

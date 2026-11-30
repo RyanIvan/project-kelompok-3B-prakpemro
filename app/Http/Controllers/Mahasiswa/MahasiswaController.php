@@ -301,38 +301,78 @@ class MahasiswaController extends Controller
         return view('mahasiswa.nilai', compact('student', 'grades', 'ipk', 'totalSks'));
     }
 
-    // 7. PRESENSI MAHASISWA
-    public function presensi(): View
+    // 7. PRESENSI MAHASISWA - filter rekap berdasarkan mata kuliah
+    public function presensi(Request $request): View
     {
         $student = $this->student();
-
-        // Presensi belum tersedia dalam migration kelompok
         $presensiAvailable = Schema::hasTable('attendances');
 
-        if (!$presensiAvailable) {
-            $attendances = collect();
-        } else {
-            $attendances = DB::table('enrollments as e')
+        // Daftar mata kuliah yang KRS-nya telah disetujui mahasiswa.
+        $courses = DB::table('enrollments as e')
+            ->join('classes as c', 'c.id', '=', 'e.class_id')
+            ->join('courses as co', 'co.id', '=', 'c.course_id')
+            ->where('e.student_id', $student->id)
+            ->where('e.status', 'Approved')
+            ->select('co.id', 'co.code', 'co.name', 'c.academic_year')
+            ->distinct()
+            ->orderBy('co.name')
+            ->get();
+
+        $selectedCourseId = $request->query('mata_kuliah');
+        if ($selectedCourseId !== null && !$courses->contains(fn ($course) => (int) $course->id === (int) $selectedCourseId)) {
+            abort(404, 'Mata kuliah tidak ditemukan pada KRS Anda.');
+        }
+
+        // Default: tampilkan mata kuliah pertama agar rekap tidak tercampur.
+        if ($selectedCourseId === null && $courses->isNotEmpty()) {
+            $selectedCourseId = (string) $courses->first()->id;
+        }
+
+        $summary = ['total' => 0, 'Hadir' => 0, 'Sakit' => 0, 'Izin' => 0, 'Alfa' => 0];
+        $selectedCourse = $courses->firstWhere('id', (int) $selectedCourseId);
+        $presensiCount = 0;
+        $percentage = 0;
+        $meetingDetails = collect(range(1, 16))->map(fn ($meeting) => (object) [
+            'meeting_number' => $meeting,
+            'meeting_date' => null,
+            'status' => 'Belum diisi',
+        ]);
+
+        if ($presensiAvailable && $selectedCourseId !== null) {
+            $rows = DB::table('enrollments as e')
                 ->join('classes as c', 'c.id', '=', 'e.class_id')
-                ->join('courses as co', 'co.id', '=', 'c.course_id')
                 ->join('attendances as a', 'a.enrollment_id', '=', 'e.id')
                 ->where('e.student_id', $student->id)
-                ->whereIn('e.status', self::HISTORY_STATUSES)
-                ->select(
-                    'co.code as course_code',
-                    'co.name as course_name',
-                    'a.meeting_number',
-                    'a.meeting_date',
-                    'a.status'
-                )
-                ->orderByDesc('a.meeting_date')
+                ->where('e.status', 'Approved')
+                ->where('c.course_id', $selectedCourseId)
+                ->select('a.meeting_number', 'a.meeting_date', 'a.status')
                 ->get();
+
+            $savedMeetings = $rows->keyBy('meeting_number');
+            $meetingDetails = collect(range(1, 16))->map(function ($meeting) use ($savedMeetings) {
+                $saved = $savedMeetings->get($meeting);
+
+                return (object) [
+                    'meeting_number' => $meeting,
+                    'meeting_date' => $saved?->meeting_date,
+                    'status' => $saved?->status ?? 'Belum diisi',
+                ];
+            });
+
+            $summary['total'] = $rows->count();
+            foreach (['Hadir', 'Sakit', 'Izin', 'Alfa'] as $status) {
+                $summary[$status] = $rows->where('status', $status)->count();
+            }
+            $presensiCount = $summary['total'];
+            $percentage = $presensiCount > 0
+                ? round(($summary['Hadir'] / $presensiCount) * 100, 1)
+                : 0;
         }
 
         return view('mahasiswa.presensi', compact(
-            'student',
-            'attendances',
-            'presensiAvailable'
+            'student', 'courses', 'selectedCourseId', 'selectedCourse',
+            'summary', 'presensiAvailable', 'presensiCount', 'percentage', 'meetingDetails'
         ));
     }
+
 }

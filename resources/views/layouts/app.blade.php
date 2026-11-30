@@ -37,6 +37,7 @@
             ['section' => 'Perkuliahan'],
             ['label' => 'Jadwal Mengajar', 'icon' => 'fa-calendar-days', 'route' => 'dosen.schedules.index', 'match' => 'dosen.schedules.*'],
             ['label' => 'Kelas Saya', 'icon' => 'fa-chalkboard-user', 'route' => 'dosen.classes.index', 'match' => 'dosen.classes.*'],
+            ['label' => 'Presensi', 'icon' => 'fa-user-check', 'route' => 'dosen.attendance.index', 'match' => 'dosen.attendance.*'],
             ['section' => 'Penilaian'],
             ['label' => 'Nilai Mahasiswa', 'icon' => 'fa-clipboard-check', 'route' => 'dosen.grades.index', 'match' => 'dosen.grades.*'],
         ],
@@ -47,7 +48,7 @@
             ['label' => 'KRS Saya', 'icon' => 'fa-clipboard-list', 'route' => 'mahasiswa.krs', 'match' => 'mahasiswa.krs'],
             ['label' => 'Jadwal Kuliah', 'icon' => 'fa-calendar-days', 'route' => 'mahasiswa.jadwal', 'match' => 'mahasiswa.jadwal'],
             ['section' => 'Hasil Studi'],
-            ['label' => 'Nilai', 'icon' => 'fa-chart-simple', 'route' => 'mahasiswa.nilai', 'match' => 'mahasiswa.nilai'],
+            ['label' => 'Nilai', 'icon' => 'fa-chart-bar', 'route' => 'mahasiswa.nilai', 'match' => 'mahasiswa.nilai'],
             ['label' => 'Presensi', 'icon' => 'fa-user-check', 'route' => 'mahasiswa.presensi', 'match' => 'mahasiswa.presensi'],
         ],
     ];
