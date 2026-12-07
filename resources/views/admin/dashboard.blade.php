@@ -12,7 +12,7 @@
                 ['Total Mahasiswa Aktif', $stats['students'], 'fa-user-graduate', 'bg-blue-100 text-blue-600', 'admin.students.index'],
                 ['Total Dosen', $stats['lecturers'], 'fa-chalkboard-user', 'bg-emerald-100 text-emerald-600', 'admin.lecturers.index'],
                 ['Mata Kuliah', $stats['courses'], 'fa-book', 'bg-purple-100 text-purple-600', 'admin.courses.index'],
-                ['Kelas Berjalan', $stats['classes'], 'fa-people-group', 'bg-orange-100 text-orange-600', 'admin.classes.index'],
+                ['Kelas Berjalan', $stats['classes'], 'fa-chalkboard', 'bg-orange-100 text-orange-600', 'admin.classes.index'],
             ];
         @endphp
         @foreach ($cards as [$label, $value, $icon, $color, $route])
